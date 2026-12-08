@@ -1,5 +1,8 @@
 package tn.esprit.autoloc.web.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,7 +17,18 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class ReservationDTO {
 
+    @NotNull(message = "La date de début est obligatoire")
     private LocalDate dateDebut;
+
+    @NotNull(message = "La date de fin est obligatoire")
     private LocalDate dateFin;
+
+    @NotNull(message = "Le statut est obligatoire")
     private StatutReservation statut;
+
+    @JsonIgnore
+    @AssertTrue(message = "La date de fin doit être postérieure ou égale à la date de début")
+    public boolean isDatesCoherentes() {
+        return dateDebut == null || dateFin == null || !dateFin.isBefore(dateDebut);
+    }
 }

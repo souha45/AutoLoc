@@ -6,4 +6,9 @@ public class ResourceNotFoundException extends RuntimeException {
 
     }
 
+    public ResourceNotFoundException(String ressource, String field, String value) {
+        super(ressource + " introuvable avec " + field + "'" + value + "'");
+
+    }
+
 }

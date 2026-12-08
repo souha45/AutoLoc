@@ -1,4 +1,4 @@
-package tn.esprit.autoloc;
+package tn.esprit.autoloc.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -7,7 +7,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tn.esprit.autoloc.domain.Client;
 import tn.esprit.autoloc.repository.IClientRepository;
-import tn.esprit.autoloc.service.ClientServiceImpl;
 
 import static org.junit.jupiter.api.Assertions.*;
 

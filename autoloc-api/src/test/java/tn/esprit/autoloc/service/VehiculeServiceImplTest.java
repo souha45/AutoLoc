@@ -12,7 +12,11 @@ import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -191,5 +195,91 @@ class VehiculeServiceImplTest {
         when(equipementRepository.findById(5L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> service.affecteEquipement(1L, 5L));
+    }
+
+    // ---------- requêtes et création par défaut ----------
+
+    @Test
+    void findByImmatriculation_existant_retourneVehicule() {
+        Vehicule v = vehiculeValide();
+        when(repository.findByImmatriculation("123TU4567")).thenReturn(Optional.of(v));
+
+        Vehicule result = service.findByImmatriculation("123TU4567");
+
+        assertSame(v, result);
+    }
+
+    @Test
+    void findByImmatriculation_introuvable_leveResourceNotFound() {
+        when(repository.findByImmatriculation("999TU9999")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.findByImmatriculation("999TU9999"));
+    }
+
+    @Test
+    void findByImmatriculation_vide_leveIllegalArgument() {
+        assertThrows(IllegalArgumentException.class, () -> service.findByImmatriculation("  "));
+        assertThrows(IllegalArgumentException.class, () -> service.findByImmatriculation(null));
+        verify(repository, never()).findByImmatriculation(any());
+    }
+
+    @Test
+    void findByAgenceEffectifMin_valide_retourneListe() {
+        Vehicule v = vehiculeValide();
+        when(repository.findByAgenceEffectifGreaterThanEqual(5)).thenReturn(List.of(v));
+
+        List<Vehicule> result = service.findByAgenceEffectifMin(5);
+
+        assertEquals(1, result.size());
+        assertSame(v, result.get(0));
+    }
+
+    @Test
+    void findByAgenceEffectifMin_invalide_leveIllegalArgument() {
+        assertThrows(IllegalArgumentException.class, () -> service.findByAgenceEffectifMin(null));
+        assertThrows(IllegalArgumentException.class, () -> service.findByAgenceEffectifMin(-1));
+        verify(repository, never()).findByAgenceEffectifGreaterThanEqual(any());
+    }
+
+    @Test
+    void findAllMarques_retourneListeMarques() {
+        when(repository.findAllMarques()).thenReturn(List.of("Toyota", "Peugeot"));
+
+        List<String> marques = service.findAllMarques();
+
+        assertEquals(List.of("Toyota", "Peugeot"), marques);
+    }
+
+    @Test
+    void findByTarifJournalierSuperieurMoyenne_retourneListeTriee() {
+        Vehicule cher = vehiculeValide();
+        cher.setTarifJournalier(new BigDecimal("250.00"));
+        Vehicule moyen = vehiculeValide();
+        moyen.setTarifJournalier(new BigDecimal("150.00"));
+        when(repository.findByTarifJournalierGreaterThanAverageOrderByDesc())
+                .thenReturn(List.of(cher, moyen));
+
+        List<Vehicule> result = service.findByTarifJournalierSuperieurMoyenne();
+
+        assertEquals(2, result.size());
+        assertEquals(new BigDecimal("250.00"), result.get(0).getTarifJournalier());
+        assertEquals(new BigDecimal("150.00"), result.get(1).getTarifJournalier());
+    }
+
+    @Test
+    void createDefault_ajouteVehiculeAvecDateCouranteDansImmatriculation() {
+        when(repository.save(any(Vehicule.class))).thenAnswer(inv -> inv.getArgument(0));
+        String dateAttendue = LocalDate.now(ZoneId.of("Africa/Tunis"))
+                .format(DateTimeFormatter.BASIC_ISO_DATE);
+
+        Vehicule result = service.createDefault();
+
+        assertNotNull(result);
+        assertTrue(result.getImmatriculation().startsWith("DEF-" + dateAttendue));
+        assertTrue(result.getImmatriculation().length() <= 20);
+        assertEquals(StatutVehicule.DISPONIBLE, result.getStatut());
+        assertNotNull(result.getTarifJournalier());
+        verify(repository).save(any(Vehicule.class));
     }
 }

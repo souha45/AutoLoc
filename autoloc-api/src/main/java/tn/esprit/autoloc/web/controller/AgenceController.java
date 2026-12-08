@@ -1,43 +1,47 @@
 package tn.esprit.autoloc.web.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.service.IAgenceService;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
+import tn.esprit.autoloc.web.dto.AgenceDTO;
+import tn.esprit.autoloc.web.dto.AgenceMapper;
+
 import java.util.List;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.DeleteMapping;
 
 @RestController
 @RequestMapping("/agences")
 @RequiredArgsConstructor
 public class AgenceController {
+
     private final IAgenceService agenceService;
+    private final AgenceMapper agenceMapper;
+
     @GetMapping
-    public List<Agence> findAll(){
-        return agenceService.findAll();
+    public List<AgenceDTO> findAll() {
+        return agenceMapper.toDtoList(agenceService.findAll());
     }
 
     @GetMapping("/{id}")
-    public Agence findById(@PathVariable Long id) {
-        return agenceService.findById(id);
+    public AgenceDTO findById(@PathVariable Long id) {
+        return agenceMapper.toDto(agenceService.findById(id));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Agence create(@RequestBody Agence agence) {
-        return agenceService.create(agence);
+    public AgenceDTO create(@Valid @RequestBody AgenceDTO dto) {
+        Agence saved = agenceService.create(agenceMapper.fromDto(dto));
+        return agenceMapper.toDto(saved);
     }
 
     @PutMapping("/{id}")
-    public Agence update(@PathVariable Long id, @RequestBody Agence agence) {
-        return agenceService.update(id, agence);
+    public AgenceDTO update(@PathVariable Long id, @Valid @RequestBody AgenceDTO dto) {
+        Agence updated = agenceService.update(id, agenceMapper.fromDto(dto));
+        return agenceMapper.toDto(updated);
     }
-
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -46,7 +50,23 @@ public class AgenceController {
     }
 
     @PutMapping("/{id}/employes")
-    public Agence updateAvecEmployes(@PathVariable Long id, @RequestBody Agence agence) {
-        return agenceService.updateAvecEmployes(id, agence);
+    public AgenceDTO updateAvecEmployes(@PathVariable Long id, @Valid @RequestBody AgenceDTO dto) {
+        Agence updated = agenceService.updateAvecEmployes(id, agenceMapper.fromDto(dto));
+        return agenceMapper.toDto(updated);
+    }
+
+    @PostMapping("/findByNom")
+    public AgenceDTO findByNom(@RequestParam String nom) {
+        return agenceMapper.toDto(agenceService.findByNom(nom));
+    }
+
+    @PostMapping("/findByAdresseContaining")   // bonus : GET, pas POST
+    public List<AgenceDTO> findByAdresseContaining(@RequestParam String adresse) {
+        return agenceMapper.toDtoList(agenceService.findByAdresseContaining(adresse));   // ✅
+    }
+
+    @GetMapping("/vehicules-count")
+    public List<AgenceVehiculeCountDTO> findAllWithVehiculeCount() {
+        return agenceService.findAllWithVehiculeCount();
     }
 }

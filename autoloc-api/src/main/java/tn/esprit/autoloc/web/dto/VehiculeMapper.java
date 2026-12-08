@@ -11,4 +11,6 @@ public interface VehiculeMapper {
     Vehicule fromDto(VehiculeDTO vehiculeDTO);
     List<VehiculeDTO> toDtoList(List<Vehicule> vehicules);
     List<Vehicule> fromDtoList(List<VehiculeDTO> vehiculeDTOs);
+
+    List<VehiculeDTO> toListDto(List<Vehicule> byTarifJournalier);
 }

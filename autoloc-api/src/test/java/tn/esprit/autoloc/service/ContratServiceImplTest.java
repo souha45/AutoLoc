@@ -8,7 +8,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.repository.IContratRepository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ContratServiceImplTest {
@@ -50,5 +57,24 @@ class ContratServiceImplTest {
     @Test
     void check_nullRetourneFalse() {
         assertFalse(service.check(null, true));
+    }
+
+    @Test
+    void findContratsAnneeEnCours_retourneContratsDeLAnneeCourante() {
+        int annee = LocalDate.now(ZoneId.of("Africa/Tunis")).getYear();
+        LocalDate debut = LocalDate.of(annee, 1, 1);
+        LocalDate fin = LocalDate.of(annee, 12, 31);
+        Contrat c = new Contrat();
+        c.setIdContrat(1L);
+        c.setDateSignature(LocalDate.of(annee, 6, 15));
+        c.setMontantTotal(new BigDecimal("450.00"));
+        c.setValide(true);
+        when(repository.findByDateSignatureBetween(debut, fin)).thenReturn(List.of(c));
+
+        List<Contrat> result = service.findContratsAnneeEnCours();
+
+        assertEquals(1, result.size());
+        assertSame(c, result.get(0));
+        verify(repository).findByDateSignatureBetween(debut, fin);
     }
 }

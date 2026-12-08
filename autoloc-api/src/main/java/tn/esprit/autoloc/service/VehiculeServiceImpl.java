@@ -5,16 +5,26 @@ import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.calcul.IStrategieTarif; // Import ajouté
 import tn.esprit.autoloc.calcul.VehiculeOffre;
+import tn.esprit.autoloc.domain.CategorieVehicule;
+import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.repository.IEquipementRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map; // Import ajouté
 
 @Service
 public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long> implements IVehiculeService {
+
+    private static final ZoneId ZONE = ZoneId.of("Africa/Tunis");
+    private static final DateTimeFormatter IMMAT_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     // 1. Injection de la Map des stratégies par Spring
     private final Map<String, IStrategieTarif> strategies;
@@ -28,6 +38,10 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long> impl
         this.strategies = strategies;
         this.agenceRepository=agenceRepository;
         this.equipementRepository=equipementRepository;
+    }
+
+    private IVehiculeRepository getRepository() {
+        return (IVehiculeRepository) repository;
     }
 
     @Override
@@ -105,5 +119,49 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long> impl
 
         equipement.getVehicules().add(vehicule);    // côté propriétaire : persisté
         return vehicule;
+    }
+
+    @Override
+    public List<Vehicule> getByTarifJournalier(double tarifJournalier) {
+        return getRepository().getByTarifJournalierGreaterThanEqualOrderByTarifJournalierDesc(BigDecimal.valueOf(tarifJournalier));
+    }
+
+    @Override
+    public Vehicule findByImmatriculation(String immatriculation) {
+        if (!Utils.isNotEmpty(immatriculation)) {
+            throw new IllegalArgumentException("L'immatriculation ne doit pas être vide");
+        }
+        return getRepository().findByImmatriculation(immatriculation)
+                .orElseThrow(() -> new ResourceNotFoundException(getEntityName(), "immatriculation", immatriculation));
+    }
+
+    @Override
+    public List<Vehicule> findByAgenceEffectifMin(Integer effectif) {
+        if (effectif == null || effectif < 0) {
+            throw new IllegalArgumentException("L'effectif minimum doit être positif ou nul");
+        }
+        return getRepository().findByAgenceEffectifGreaterThanEqual(effectif);
+    }
+
+    @Override
+    public List<String> findAllMarques() {
+        return getRepository().findAllMarques();
+    }
+
+    @Override
+    public List<Vehicule> findByTarifJournalierSuperieurMoyenne() {
+        return getRepository().findByTarifJournalierGreaterThanAverageOrderByDesc();
+    }
+
+    @Override
+    public Vehicule createDefault() {
+        Vehicule vehicule = new Vehicule();
+        vehicule.setImmatriculation("DEF-" + LocalDateTime.now(ZONE).format(IMMAT_DATE_FORMAT));
+        vehicule.setMarque("Toyota");
+        vehicule.setModele("Yaris");
+        vehicule.setCategorie(CategorieVehicule.CITADINE);
+        vehicule.setTarifJournalier(new BigDecimal("100.00"));
+        vehicule.setStatut(StatutVehicule.DISPONIBLE);
+        return create(vehicule);
     }
 }

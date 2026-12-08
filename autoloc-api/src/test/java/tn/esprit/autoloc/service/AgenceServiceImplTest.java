@@ -1,4 +1,4 @@
-package tn.esprit.autoloc;
+package tn.esprit.autoloc.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -8,10 +8,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
-import tn.esprit.autoloc.service.AgenceServiceImpl;
-import tn.esprit.autoloc.service.IEmployeService;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -119,5 +119,21 @@ class AgenceServiceImplTest {
 
         assertThrows(ResourceNotFoundException.class, () -> service.updateAvecEmployes(1L, a));
         verifyNoInteractions(employeService);
+    }
+
+    @Test
+    void findAllWithVehiculeCount_retourneAgencesAvecNombreVehicules() {
+        List<AgenceVehiculeCountDTO> dtos = List.of(
+                new AgenceVehiculeCountDTO(1L, "Agence Tunis", 5L),
+                new AgenceVehiculeCountDTO(2L, "Agence Sfax", 0L)
+        );
+        when(repository.findAllWithVehiculeCount()).thenReturn(dtos);
+
+        List<AgenceVehiculeCountDTO> result = service.findAllWithVehiculeCount();
+
+        assertEquals(2, result.size());
+        assertEquals("Agence Tunis", result.get(0).nom());
+        assertEquals(5L, result.get(0).nombreVehicules());
+        assertEquals(0L, result.get(1).nombreVehicules());
     }
 }

@@ -7,6 +7,7 @@ import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.util.ArrayList;
@@ -95,5 +96,20 @@ public class BasicAgenceServiceImpl implements IAgenceService{
         // 3. mettre à jour l'effectif
         saved.setEffectif(nouveaux.size());
         return repository.save(saved);
+    }
+
+    @Override
+    public Agence findByNom(String nom) {
+        return null;
+    }
+
+    @Override
+    public List<Agence> findByAdresseContaining(String adresse) {
+        return List.of();
+    }
+
+    @Override
+    public List<AgenceVehiculeCountDTO> findAllWithVehiculeCount() {
+        return repository.findAllWithVehiculeCount();
     }
 }

@@ -6,6 +6,9 @@ import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
+import tn.esprit.autoloc.exception.MultipleChoicesException;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.util.ArrayList;
@@ -15,20 +18,22 @@ import java.util.List;
 @Service
 public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implements IAgenceService {
     private final IEmployeService employeService;
+    private final IAgenceRepository agenceRepository;
 
     public AgenceServiceImpl(IAgenceRepository repository, IEmployeService employeService) {
         super(repository);
+        this.agenceRepository = repository;
         this.employeService= employeService;
     }
 
     @Override
-    protected String getEntityName() { return "Agence"; }
+    public String getEntityName() { return "Agence"; }
 
     @Override
-    protected Long getId(Agence a) { return a.getIdAgence(); }
+    public Long getId(Agence a) { return a.getIdAgence(); }
 
     @Override
-    protected void setFields(Agence source, Agence target) {
+    public void setFields(Agence source, Agence target) {
         target.setNom(source.getNom());
         target.setTelephone(source.getTelephone());
         target.setVille(source.getVille());
@@ -63,4 +68,31 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
         saved.setEffectif(nouveaux.size());
         return repository.save(saved);
     }
+
+    @Override
+    public Agence findByNom(String nom) {
+        List<Agence> list = agenceRepository.findByNom(nom);
+
+        if(list.isEmpty()){
+            throw new ResourceNotFoundException(getEntityName(), "Nom", nom);
+        }
+
+        if (list.size() > 1) {
+            throw new MultipleChoicesException(getEntityName(), "Nom", nom);
+        }
+
+            return list.get(0);
+    }
+
+    @Override
+    public List<Agence> findByAdresseContaining(String adresse) {
+        return agenceRepository.findByAdresseContaining(adresse);
+    }
+
+    @Override
+    public List<AgenceVehiculeCountDTO> findAllWithVehiculeCount() {
+        return agenceRepository.findAllWithVehiculeCount();
+    }
+
+
 }
