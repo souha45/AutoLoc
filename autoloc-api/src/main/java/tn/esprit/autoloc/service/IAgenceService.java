@@ -1,7 +1,7 @@
 package tn.esprit.autoloc.service;
 
 import tn.esprit.autoloc.domain.Agence;
-import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
+import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 
 import java.util.List;
 
@@ -11,4 +11,6 @@ public interface IAgenceService extends IGenericService<Agence, Long> {
     Agence findByNom(String nom);
     List<Agence> findByAdresseContaining(String adresse);
     List<AgenceVehiculeCountDTO> findAllWithVehiculeCount();
+    void checkEffectif();
+    List<AgenceVehiculeCountDTO> findAllWithEmployeCount();
 }

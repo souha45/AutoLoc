@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.domain.Agence;
-import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
+import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.service.IAgenceService;
 import tn.esprit.autoloc.web.dto.AgenceDTO;
 import tn.esprit.autoloc.web.dto.AgenceMapper;
@@ -68,5 +68,10 @@ public class AgenceController {
     @GetMapping("/vehicules-count")
     public List<AgenceVehiculeCountDTO> findAllWithVehiculeCount() {
         return agenceService.findAllWithVehiculeCount();
+    }
+
+    @GetMapping("/employes-count")
+    public List<AgenceVehiculeCountDTO> findAllWithEmployeCount() {
+        return agenceService.findAllWithEmployeCount();
     }
 }

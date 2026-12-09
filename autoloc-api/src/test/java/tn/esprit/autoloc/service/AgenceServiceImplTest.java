@@ -8,11 +8,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
+import tn.esprit.autoloc.io.AgenceLoggerReporter;
+import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -135,5 +140,61 @@ class AgenceServiceImplTest {
         assertEquals("Agence Tunis", result.get(0).nom());
         assertEquals(5L, result.get(0).nombreVehicules());
         assertEquals(0L, result.get(1).nombreVehicules());
+    }
+
+    @Test
+    void findAllWithEmployeCount_retourneAgencesAvecEffectifEtNbEmployes() {
+        List<AgenceVehiculeCountDTO> dtos = List.of(
+                new AgenceVehiculeCountDTO(1L, "Agence Tunis", 3, 3L),
+                new AgenceVehiculeCountDTO(2L, "Agence Sfax", 2, 0L)
+        );
+        when(repository.findAllWithEmployeCount()).thenReturn(dtos);
+
+        List<AgenceVehiculeCountDTO> result = service.findAllWithEmployeCount();
+
+        assertEquals(2, result.size());
+        assertEquals(3, result.get(0).effectif());
+        assertEquals(3L, result.get(0).nbEmployes());
+        assertEquals(2, result.get(1).effectif());
+        assertEquals(0L, result.get(1).nbEmployes());
+    }
+
+    @Test
+    void checkEffectif_signaleIncoherenceEtConformite() {
+        when(repository.findAllWithEmployeCount()).thenReturn(List.of(
+                new AgenceVehiculeCountDTO(1L, "Agence Tunis", 3, 3L),
+                new AgenceVehiculeCountDTO(2L, "Agence Sfax", 2, 1L)
+        ));
+
+        Logger julLogger = Logger.getLogger(AgenceLoggerReporter.class.getName());
+        List<String> messages = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord logRecord) {
+                messages.add(logRecord.getMessage());
+            }
+
+            @Override
+            public void flush() {
+                // rien à vider
+            }
+
+            @Override
+            public void close() {
+                // rien à fermer
+            }
+        };
+        julLogger.addHandler(handler);
+        try {
+            service.checkEffectif();
+        } finally {
+            julLogger.removeHandler(handler);
+        }
+
+        verify(repository).findAllWithEmployeCount();
+        assertEquals(3, messages.size());
+        assertTrue(messages.get(0).contains("Vérification de l'effectif"));
+        assertTrue(messages.get(1).contains("conforme"));
+        assertTrue(messages.get(2).contains("Alerte effectif"));
     }
 }

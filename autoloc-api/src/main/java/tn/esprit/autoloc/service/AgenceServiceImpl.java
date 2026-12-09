@@ -2,13 +2,18 @@ package tn.esprit.autoloc.service;
 
 import jakarta.transaction.Transactional;
 import org.springframework.context.annotation.Primary;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.MultipleChoicesException;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
+import tn.esprit.autoloc.io.AgenceReporterFactory;
+import tn.esprit.autoloc.io.IAgenceReporter;
+import tn.esprit.autoloc.io.ReportBehavior;
+import tn.esprit.autoloc.io.ReportType;
+import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.util.ArrayList;
@@ -92,6 +97,34 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
     @Override
     public List<AgenceVehiculeCountDTO> findAllWithVehiculeCount() {
         return agenceRepository.findAllWithVehiculeCount();
+    }
+
+    @Override
+    public List<AgenceVehiculeCountDTO> findAllWithEmployeCount() {
+        return agenceRepository.findAllWithEmployeCount();
+    }
+
+    @Override
+    @Scheduled(fixedRate = 15000)
+    @ReportBehavior(type= ReportType.LOGGER)
+    public void checkEffectif() {
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+        reporter.putHeader("Vérification de l'effectif en cours...");
+
+        List<AgenceVehiculeCountDTO> agences = agenceRepository.findAllWithEmployeCount();
+        for (AgenceVehiculeCountDTO agence : agences) {
+            long nbEmployes = agence.nbEmployes() != null ? agence.nbEmployes() : 0L;
+            int effectif = agence.effectif() != null ? agence.effectif() : 0;
+            if (effectif != nbEmployes) {
+                reporter.putEffectif(String.format(
+                        "Alerte effectif pour l'agence %s (id=%d) : effectif=%d, nbEmployes=%d",
+                        agence.nom(), agence.idAgence(), effectif, nbEmployes));
+            } else {
+                reporter.putEffectif(String.format(
+                        "Agence %s (id=%d) : effectif conforme (%d)",
+                        agence.nom(), agence.idAgence(), effectif));
+            }
+        }
     }
 
 

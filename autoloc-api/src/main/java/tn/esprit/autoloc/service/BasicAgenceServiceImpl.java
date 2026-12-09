@@ -7,7 +7,7 @@ import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
+import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.util.ArrayList;
@@ -111,5 +111,16 @@ public class BasicAgenceServiceImpl implements IAgenceService{
     @Override
     public List<AgenceVehiculeCountDTO> findAllWithVehiculeCount() {
         return repository.findAllWithVehiculeCount();
+    }
+
+    @Override
+    public List<AgenceVehiculeCountDTO> findAllWithEmployeCount() {
+        return repository.findAllWithEmployeCount();
+    }
+
+    @Override
+    public void checkEffectif() {
+        // No-op volontaire : cette implémentation "basic" n'exécute pas le contrôle périodique.
+        // L'implémentation réelle (@Scheduled) est dans AgenceServiceImpl (bean @Primary).
     }
 }
